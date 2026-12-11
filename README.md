@@ -40,3 +40,11 @@ wasm_torch_preload_python(my_browser_app
 If the browser runs the scripts through a filesystem alias, pass the import path as `IMPORT_ROOT` to keep traceback paths stable. The SDK includes `share/wasm-torch-runtime/prepare-host-python.sh` to prepare a matching interpreter in a build directory.
 
 Applications with their own OpenCV CMake integration can set `WasmTorchRuntime_OPENCV_TARGET` before `find_package`. The named target must provide the selected OpenCV modules and their codec dependencies.
+
+## Browser filesystem without Python
+
+The standalone browser-content package lets Emscripten applications read hosted files through ordinary filesystem paths and keep local edits in a writable workspace. It works independently of CPython, NumPy, and Torch. Download `wasm-browser-content.tar.gz` and `SHA256SUMS` from the [browser-content release](https://github.com/mooch443/wasm-torch-runtime/releases/tag/browser-content-v0.1.0), verify the checksum, and extract the source archive.
+
+For a threaded Emscripten executable, compile `src/WebContent.cpp` into your target, include `BrowserContent.cmake`, and call `wasm_browser_content_enable(target)` to link the filesystem hooks. After restoring your workspace, call `Module['mountWebContent']({mountpoint, workspace, cache, url})` from JavaScript. Put the workspace on an IDBFS mount to keep edits across reloads. See the [standalone CMake fixture](browser-content/tests/CMakeLists.txt) for the build wiring.
+
+Push a `browser-content-v*` tag to run the standalone regression suite and publish the archive and checksum. These releases are separate from the Python SDK releases.

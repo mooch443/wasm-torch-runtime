@@ -2,7 +2,6 @@ name: Release Wasm browser content
 
 on:
   push:
-    branches: ['browser-content-sdk']
     tags: ['browser-content-v*']
 
 permissions:
