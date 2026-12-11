@@ -1,0 +1,30 @@
+--- a/numpy/core/src/multiarray/compiled_base.h
++++ b/numpy/core/src/multiarray/compiled_base.h
+@@ -11,7 +11,7 @@
+ arr__monotonicity(PyObject *, PyObject *, PyObject *kwds);
+ NPY_NO_EXPORT PyObject *
+-arr_interp(PyObject *, PyObject *const *, Py_ssize_t, PyObject *, PyObject *);
++arr_interp(PyObject *, PyObject *const *, Py_ssize_t, PyObject *);
+ NPY_NO_EXPORT PyObject *
+-arr_interp_complex(PyObject *, PyObject *const *, Py_ssize_t, PyObject *, PyObject *);
++arr_interp_complex(PyObject *, PyObject *const *, Py_ssize_t, PyObject *);
+ NPY_NO_EXPORT PyObject *
+ arr_ravel_multi_index(PyObject *, PyObject *, PyObject *);
+--- a/numpy/core/src/multiarray/convert_datatype.h
++++ b/numpy/core/src/multiarray/convert_datatype.h
+@@ -31,5 +31,5 @@
+ 
+ NPY_NO_EXPORT PyObject *
+-_get_castingimpl(PyObject *NPY_UNUSED(module), PyObject *args);
++_get_castingimpl(PyObject *NPY_UNUSED(module), PyObject *args, PyObject *NPY_UNUSED(kwargs));
+ 
+ NPY_NO_EXPORT PyArray_VectorUnaryFunc *
+--- a/numpy/core/src/multiarray/convert_datatype.c
++++ b/numpy/core/src/multiarray/convert_datatype.c
+@@ -277,5 +277,5 @@
+ 
+ NPY_NO_EXPORT PyObject *
+-_get_castingimpl(PyObject *NPY_UNUSED(module), PyObject *args)
++_get_castingimpl(PyObject *NPY_UNUSED(module), PyObject *args, PyObject *NPY_UNUSED(kwargs))
+ {
+     PyArray_DTypeMeta *from, *to;

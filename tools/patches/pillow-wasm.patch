@@ -1,0 +1,58 @@
+--- a/src/_imaging.c
++++ b/src/_imaging.c
+@@ -262,5 +262,5 @@
+ 
+ PyObject *
+-ExportArrowSchemaPyCapsule(ImagingObject *self) {
++ExportArrowSchemaPyCapsule(ImagingObject *self, PyObject *Py_UNUSED(args)) {
+     struct ArrowSchema *schema =
+         (struct ArrowSchema *)calloc(1, sizeof(struct ArrowSchema));
+@@ -284,5 +284,5 @@
+ 
+ PyObject *
+-ExportArrowArrayPyCapsule(ImagingObject *self) {
++ExportArrowArrayPyCapsule(ImagingObject *self, PyObject *Py_UNUSED(args)) {
+     struct ArrowArray *array =
+         (struct ArrowArray *)calloc(1, sizeof(struct ArrowArray));
+@@ -1212,5 +1212,5 @@
+ 
+ static PyObject *
+-_getpalettemode(ImagingObject *self) {
++_getpalettemode(ImagingObject *self, PyObject *Py_UNUSED(args)) {
+     if (!self->image->palette) {
+         PyErr_SetString(PyExc_ValueError, no_palette);
+@@ -2252,5 +2252,5 @@
+ 
+ static PyObject *
+-_isblock(ImagingObject *self) {
++_isblock(ImagingObject *self, PyObject *Py_UNUSED(args)) {
+     return PyBool_FromLong(self->image->block != NULL);
+ }
+@@ -2317,5 +2317,5 @@
+ 
+ static PyObject *
+-_getextrema(ImagingObject *self) {
++_getextrema(ImagingObject *self, PyObject *Py_UNUSED(args)) {
+     union {
+         UINT8 u[2];
+@@ -2350,5 +2350,5 @@
+ 
+ static PyObject *
+-_getprojection(ImagingObject *self) {
++_getprojection(ImagingObject *self, PyObject *Py_UNUSED(args)) {
+     unsigned char *xprofile;
+     unsigned char *yprofile;
+@@ -2469,5 +2469,5 @@
+ 
+ static PyObject *
+-_split(ImagingObject *self) {
++_split(ImagingObject *self, PyObject *Py_UNUSED(args)) {
+     int fails = 0;
+     Py_ssize_t i;
+@@ -2498,5 +2498,5 @@
+ 
+ static PyObject *
+-_chop_invert(ImagingObject *self) {
++_chop_invert(ImagingObject *self, PyObject *Py_UNUSED(args)) {
+     return PyImagingNew(ImagingNegative(self->image));
+ }

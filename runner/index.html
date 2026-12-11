@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Browser Python</title>
+<h1>Browser Python</h1>
+<textarea id="source" aria-label="Python source" rows="12" cols="72">import torch
+print(torch.arange(4))</textarea>
+<div><button id="run" disabled>Run</button> <button onclick="location.reload()">Restart</button> <output id="status">loading</output></div>
+<pre id="log"></pre>
+<script>
+var Module;
+(() => {
+const statusField = document.querySelector('#status'), run = document.querySelector('#run');
+const source = document.querySelector('#source'), output = document.querySelector('#log');
+const script = new URLSearchParams(location.search).get('test');
+function write(line) { output.append(document.createTextNode(line + '\n')); console.log(line); }
+let timer;
+function deadline() { clearTimeout(timer); timer = setTimeout(() => Module.result('timeout'), 120000); }
+Module = {
+    print: write, printErr: write,
+    onAbort(reason) { write(reason); Module.result('failure'); },
+    async result(state) {
+        clearTimeout(timer);
+        statusField.value = state;
+        console.log('PYTHON_RUNNER', state);
+        if (script && new URLSearchParams(location.search).has('report')) {
+            fetch('/result', {method: 'POST', body: JSON.stringify({test: script, state,
+                log: output.textContent.slice(-4096)})}).catch(console.error);
+        }
+        run.disabled = !['ready', 'pass', 'failure'].includes(state);
+        if (state === 'ready' && script) {
+            try {
+                if (!/^[a-z0-9_]+$/.test(script)) throw Error('Invalid test name');
+                const response = await fetch('tests/' + script + '.py');
+                if (!response.ok) throw Error('Cannot load test: ' + response.status);
+                source.value = await response.text();
+                run.click();
+            } catch (error) { write(error); Module.result('failure'); }
+        }
+    }
+};
+run.onclick = () => {
+    run.disabled = true; statusField.value = 'running'; deadline();
+    Module.ccall('run_python', null, ['string'], [source.value]);
+};
+window.addEventListener('error', event => { write(event.message); Module.result('failure'); });
+deadline();
+})();
+</script><script src="python_runner.js"></script></html>

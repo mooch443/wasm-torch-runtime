@@ -1,0 +1,11 @@
+--- a/numpy/core/src/multiarray/array_method.c
++++ b/numpy/core/src/multiarray/array_method.c
+@@ -955,7 +955,7 @@
+ 
+ 
+ static PyObject *
+-boundarraymethod__supports_unaligned(PyBoundArrayMethodObject *self)
++boundarraymethod__supports_unaligned(PyBoundArrayMethodObject *self, void *NPY_UNUSED(closure))
+ {
+     return PyBool_FromLong(self->method->flags & NPY_METH_SUPPORTS_UNALIGNED);
+ }

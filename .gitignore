@@ -1,0 +1,7 @@
+/build*/
+/work/
+/sdk/
+/dist/
+/.env/
+__pycache__/
+/tests/fixtures/*.pt

@@ -1,0 +1,29 @@
+--- a/numpy/core/src/multiarray/dtypemeta.c
++++ b/numpy/core/src/multiarray/dtypemeta.c
+@@ -922,22 +922,22 @@
+ 
+ 
+ static PyObject *
+-dtypemeta_get_abstract(PyArray_DTypeMeta *self) {
++dtypemeta_get_abstract(PyArray_DTypeMeta *self, void *NPY_UNUSED(closure)) {
+     return PyBool_FromLong(NPY_DT_is_abstract(self));
+ }
+ 
+ static PyObject *
+-dtypemeta_get_legacy(PyArray_DTypeMeta *self) {
++dtypemeta_get_legacy(PyArray_DTypeMeta *self, void *NPY_UNUSED(closure)) {
+     return PyBool_FromLong(NPY_DT_is_legacy(self));
+ }
+ 
+ static PyObject *
+-dtypemeta_get_parametric(PyArray_DTypeMeta *self) {
++dtypemeta_get_parametric(PyArray_DTypeMeta *self, void *NPY_UNUSED(closure)) {
+     return PyBool_FromLong(NPY_DT_is_parametric(self));
+ }
+ 
+ static PyObject *
+-dtypemeta_get_is_numeric(PyArray_DTypeMeta *self) {
++dtypemeta_get_is_numeric(PyArray_DTypeMeta *self, void *NPY_UNUSED(closure)) {
+     return PyBool_FromLong(NPY_DT_is_numeric(self));
+ }
+ 

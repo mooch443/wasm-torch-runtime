@@ -1,0 +1,241 @@
+--- a/numpy/core/src/common/lowlevel_strided_loops.h
++++ b/numpy/core/src/common/lowlevel_strided_loops.h
+@@ -47,11 +47,16 @@
+  * In particular, the 'i'-th element is operated on if and only if
+  * mask[i*mask_stride] is true.
+  */
+-typedef int (PyArray_MaskedStridedUnaryOp)(
+-        PyArrayMethod_Context *context, char *const *args,
++static inline int
++masked_strided_transfer(NPY_cast_info *cast_info, char *const *args,
+         const npy_intp *dimensions, const npy_intp *strides,
+-        npy_bool *mask, npy_intp mask_stride,
+-        NpyAuxData *auxdata);
++        npy_bool *mask, npy_intp mask_stride)
++{
++    char *operands[3] = {args[0], args[1], (char *)mask};
++    npy_intp operand_strides[3] = {strides[0], strides[1], mask_stride};
++    return cast_info->func(&cast_info->context, operands, dimensions,
++            operand_strides, cast_info->auxdata);
++}
+ 
+ /*
+  * Gives back a function pointer to a specialized function for copying
+--- a/numpy/core/src/multiarray/arraytypes.c.src
++++ b/numpy/core/src/multiarray/arraytypes.c.src
+@@ -4041,28 +4041,31 @@
+ 
+ 
+ /* this requires buffer to be filled with objects or NULL */
+-static void
+-OBJECT_fillwithscalar(PyObject **buffer, npy_intp length, PyObject **value,
++static int
++OBJECT_fillwithscalar(void *data, npy_intp length, void *value,
+         void *NPY_UNUSED(ignored))
+ {
+     npy_intp i;
+-    PyObject *val = *value;
++    PyObject **buffer = data;
++    PyObject *val = *(PyObject **)value;
+     for (i = 0; i < length; i++) {
+         Py_XINCREF(val);
+         Py_XDECREF(buffer[i]);
+         buffer[i] = val;
+     }
++    return 0;
+ }
+ /**begin repeat
+  *
+  * #NAME = BOOL, BYTE, UBYTE#
+  * #type = npy_bool, npy_byte, npy_ubyte#
+  */
+-static void
+-@NAME@_fillwithscalar(@type@ *buffer, npy_intp length, @type@ *value,
++static int
++@NAME@_fillwithscalar(void *data, npy_intp length, void *value,
+         void *NPY_UNUSED(ignored))
+ {
+-    memset(buffer, *value, length);
++    memset(data, *(@type@ *)value, length);
++    return 0;
+ }
+ /**end repeat**/
+ 
+@@ -4079,16 +4082,18 @@
+  *         npy_cfloat, npy_cdouble, npy_clongdouble,
+  *         npy_datetime, npy_timedelta#
+  */
+-static void
+-@NAME@_fillwithscalar(@type@ *buffer, npy_intp length, @type@ *value,
++static int
++@NAME@_fillwithscalar(void *data, npy_intp length, void *value,
+         void *NPY_UNUSED(ignored))
+ {
+     npy_intp i;
+-    @type@ val = *value;
++    @type@ *buffer = data;
++    @type@ val = *(@type@ *)value;
+ 
+     for (i = 0; i < length; ++i) {
+         buffer[i] = val;
+     }
++    return 0;
+ }
+ /**end repeat**/
+ 
+@@ -4418,7 +4423,7 @@
+     @from@_fromstr,
+     (PyArray_NonzeroFunc*)@from@_nonzero,
+     (PyArray_FillFunc*)@from@_fill,
+-    (PyArray_FillWithScalarFunc*)@from@_fillwithscalar,
++    @from@_fillwithscalar,
+ #if @sort@
+     {
+         quicksort_@suff@,
+--- a/numpy/core/src/multiarray/dtype_transfer.c
++++ b/numpy/core/src/multiarray/dtype_transfer.c
+@@ -2521,9 +2521,10 @@
+ _strided_masked_wrapper_clear_function(
+         PyArrayMethod_Context *NPY_UNUSED(context), char *const *args,
+         const npy_intp *dimensions, const npy_intp *strides,
+-        npy_bool *mask, npy_intp mask_stride,
+         NpyAuxData *auxdata)
+ {
++    npy_bool *mask = (npy_bool *)args[2];
++    npy_intp mask_stride = strides[2];
+     npy_intp N = dimensions[0];
+     char *src = args[0], *dst = args[1];
+     npy_intp src_stride = strides[0], dst_stride = strides[1];
+@@ -2565,9 +2566,10 @@
+ _strided_masked_wrapper_transfer_function(
+         PyArrayMethod_Context *NPY_UNUSED(context), char *const *args,
+         const npy_intp *dimensions, const npy_intp *strides,
+-        npy_bool *mask, npy_intp mask_stride,
+         NpyAuxData *auxdata)
+ {
++    npy_bool *mask = (npy_bool *)args[2];
++    npy_intp mask_stride = strides[2];
+     npy_intp N = dimensions[0];
+     char *src = args[0], *dst = args[1];
+     npy_intp src_stride = strides[0], dst_stride = strides[1];
+@@ -3357,13 +3359,11 @@
+             return NPY_FAIL;
+         }
+         *out_flags = PyArrayMethod_COMBINED_FLAGS(*out_flags, clear_flags);
+-        cast_info->func = (PyArrayMethod_StridedLoop *)
+-                &_strided_masked_wrapper_clear_function;
++        cast_info->func = &_strided_masked_wrapper_clear_function;
+     }
+     else {
+         NPY_traverse_info_init(&data->decref_src);
+-        cast_info->func = (PyArrayMethod_StridedLoop *)
+-                &_strided_masked_wrapper_transfer_function;
++        cast_info->func = &_strided_masked_wrapper_transfer_function;
+     }
+     cast_info->auxdata = (NpyAuxData *)data;
+     /* The context is almost unused, but clear it for cleanup. */
+--- a/numpy/core/src/multiarray/array_assign_array.c
++++ b/numpy/core/src/multiarray/array_assign_array.c
+@@ -243,15 +243,11 @@
+     npy_intp strides[2] = {src_strides_it[0], dst_strides_it[0]};
+ 
+     NPY_RAW_ITER_START(idim, ndim, coord, shape_it) {
+-        PyArray_MaskedStridedUnaryOp *stransfer;
+-        stransfer = (PyArray_MaskedStridedUnaryOp *)cast_info.func;
+-
+         /* Process the innermost dimension */
+         char *args[2] = {src_data, dst_data};
+-        if (stransfer(&cast_info.context,
++        if (masked_strided_transfer(&cast_info,
+                 args, &shape_it[0], strides,
+-                (npy_bool *)wheremask_data, wheremask_strides_it[0],
+-                cast_info.auxdata) < 0) {
++                (npy_bool *)wheremask_data, wheremask_strides_it[0]) < 0) {
+             goto fail;
+         }
+     } NPY_RAW_ITER_THREE_NEXT(idim, ndim, coord, shape_it,
+--- a/numpy/core/src/multiarray/array_assign_scalar.c
++++ b/numpy/core/src/multiarray/array_assign_scalar.c
+@@ -182,14 +182,10 @@
+ 
+     NPY_RAW_ITER_START(idim, ndim, coord, shape_it) {
+         /* Process the innermost dimension */
+-        PyArray_MaskedStridedUnaryOp *stransfer;
+-        stransfer = (PyArray_MaskedStridedUnaryOp *)cast_info.func;
+-
+         char *args[2] = {src_data, dst_data};
+-        if (stransfer(&cast_info.context,
++        if (masked_strided_transfer(&cast_info,
+                 args, &shape_it[0], strides,
+-                (npy_bool *)wheremask_data, wheremask_strides_it[0],
+-                cast_info.auxdata) < 0) {
++                (npy_bool *)wheremask_data, wheremask_strides_it[0]) < 0) {
+             goto fail;
+         }
+     } NPY_RAW_ITER_TWO_NEXT(idim, ndim, coord, shape_it,
+--- a/numpy/core/src/multiarray/lowlevel_strided_loops.c.src
++++ b/numpy/core/src/multiarray/lowlevel_strided_loops.c.src
+@@ -1305,8 +1305,6 @@
+                 NPY_cast_info *cast_info)
+ {
+     npy_intp i, M, N, coord0, shape0, dst_stride0, coord1, shape1, dst_stride1;
+-    PyArray_MaskedStridedUnaryOp *stransfer =
+-            (PyArray_MaskedStridedUnaryOp*)cast_info->func;
+ 
+     /* Finish off dimension 0 */
+     coord0 = coords[0];
+@@ -1318,11 +1316,11 @@
+ 
+     char *args[2] = {src, dst};
+     if (N >= count) {
+-        return stransfer(&cast_info->context,
+-                args, &count, strides, mask, mask_stride, cast_info->auxdata);
+-    }
+-    int res = stransfer(&cast_info->context,
+-            args, &N, strides, mask, mask_stride, cast_info->auxdata);
++        return masked_strided_transfer(cast_info,
++                args, &count, strides, mask, mask_stride);
++    }
++    int res = masked_strided_transfer(cast_info,
++            args, &N, strides, mask, mask_stride);
+     if (res < 0) {
+         return -1;
+     }
+@@ -1347,14 +1345,14 @@
+     for (i = 0; i < M; ++i) {
+         args[0] = src; args[1] = dst;
+         if (shape0 >= count) {
+-            return stransfer(&cast_info->context,
++            return masked_strided_transfer(cast_info,
+                     args, &count, strides,
+-                    mask, mask_stride, cast_info->auxdata);
++                    mask, mask_stride);
+         }
+         else {
+-            int res =  stransfer(&cast_info->context,
++            int res =  masked_strided_transfer(cast_info,
+                     args, &shape0, strides,
+-                    mask, mask_stride, cast_info->auxdata);
++                    mask, mask_stride);
+             if (res < 0) {
+                 return -1;
+             }
+@@ -1414,14 +1412,14 @@
+             for (i = 0; i < shape1; ++i) {
+                 args[0] = src; args[1] = dst;
+                 if (shape0 >= count) {
+-                    return stransfer(&cast_info->context,
++                    return masked_strided_transfer(cast_info,
+                             args, &count, strides, mask,
+-                            mask_stride, cast_info->auxdata);
++                            mask_stride);
+                 }
+                 else {
+-                    int res =  stransfer(&cast_info->context,
++                    int res =  masked_strided_transfer(cast_info,
+                             args, &shape0, strides,
+-                            mask, mask_stride, cast_info->auxdata);
++                            mask, mask_stride);
+                     if (res < 0) {
+                         return -1;
+                     }

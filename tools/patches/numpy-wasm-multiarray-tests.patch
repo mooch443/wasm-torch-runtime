@@ -1,0 +1,45 @@
+--- a/numpy/core/src/multiarray/_multiarray_tests.c.src
++++ b/numpy/core/src/multiarray/_multiarray_tests.c.src
+@@ -2200,5 +2200,5 @@
+ 
+ static PyObject *
+-printf_float_g(PyObject *NPY_UNUSED(dummy), PyObject *args, PyObject *kwds)
++printf_float_g(PyObject *NPY_UNUSED(dummy), PyObject *args)
+ {
+     PyObject *obj;
+@@ -2394,5 +2394,6 @@
+ static PyMethodDef Multiarray_TestsMethods[] = {
+     {"argparse_example_function",
+-         (PyCFunction)argparse_example_function,
++         _PyCFunction_CAST(_Generic(&argparse_example_function,
++             _PyCFunctionFastWithKeywords: &argparse_example_function)),
+          METH_KEYWORDS | METH_FASTCALL, NULL},
+     {"IsPythonScalar",
+@@ -2466,5 +2467,6 @@
+         "(flexible types)."},
+     {"identityhash_tester",
+-        (PyCFunction)identityhash_tester,
++        _PyCFunction_CAST(_Generic(&identityhash_tester,
++             _PyCFunctionFastWithKeywords: &identityhash_tester)),
+         METH_KEYWORDS | METH_FASTCALL, NULL},
+     {"array_indexing",
+@@ -2478,8 +2480,10 @@
+         METH_VARARGS, NULL},
+     {"solve_diophantine",
+-        (PyCFunction)array_solve_diophantine,
++        _PyCFunction_CAST(_Generic(&array_solve_diophantine,
++             PyCFunctionWithKeywords: &array_solve_diophantine)),
+         METH_VARARGS | METH_KEYWORDS, NULL},
+     {"internal_overlap",
+-        (PyCFunction)array_internal_overlap,
++        _PyCFunction_CAST(_Generic(&array_internal_overlap,
++             PyCFunctionWithKeywords: &array_internal_overlap)),
+         METH_VARARGS | METH_KEYWORDS, NULL},
+     {"extint_safe_binop",
+@@ -2556,5 +2560,5 @@
+ /**end repeat**/
+     {"format_float_OSprintf_g",
+-        (PyCFunction)printf_float_g,
++        printf_float_g,
+         METH_VARARGS , NULL},
+     {"get_struct_alignments",
