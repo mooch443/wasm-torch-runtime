@@ -1,0 +1,40 @@
+name: Release Wasm browser content
+
+on:
+  push:
+    tags: ['browser-content-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test the standalone Emscripten filesystem
+        run: |
+          git clone https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          git -C "$RUNNER_TEMP/emsdk" checkout --detach 85ff651509646e1a318dcaf2a2abec4489c2be37
+          "$RUNNER_TEMP/emsdk/emsdk" install 7.0.4
+          "$RUNNER_TEMP/emsdk/emsdk" activate 7.0.4
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S browser-content/tests -B "$RUNNER_TEMP/browser-content-test" -G Ninja
+          cmake --build "$RUNNER_TEMP/browser-content-test"
+          ctest --test-dir "$RUNNER_TEMP/browser-content-test" --output-on-failure
+      - name: Publish the source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=tar.gz -o wasm-browser-content.tar.gz HEAD browser-content/
+          sha256sum wasm-browser-content.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" wasm-browser-content.tar.gz SHA256SUMS \
+            --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes 'Standalone Emscripten browser filesystem for applications with or without Python.'
