@@ -62,7 +62,7 @@ if "$source_build"; then
     "$host" "$root/tools/python-distributions.py" "$WASM_TORCH_WORK" "${dist_options[@]}"
     if [[ "$detector" == ON ]]; then
         packages="$WASM_TORCH_WORK/install/python/lib/python3.11/site-packages"
-        for name in urllib3-wasm model-download ultralytics-wasm; do
+        for name in urllib3-wasm model-download ultralytics-task-lookup ultralytics-wasm; do
             patchfile="$root/tools/patches/$name.patch"
             if ! patch -sfR --dry-run -d "$packages" -p1 < "$patchfile"; then
                 patch -sf -d "$packages" -p1 < "$patchfile"
@@ -74,7 +74,18 @@ emcmake cmake -S "$root" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$sdk" -DWTR_WORK="$WASM_TORCH_WORK" -DWTR_LINKAGE="$linkage" \
     -DWTR_OPENCV_PROVIDER="$provider" -DWTR_WEBGPU="$webgpu" -DWTR_VISION="$vision" -DWTR_YOLO="$detector" -DPRECOMPILE_PYTHON="$bytecode" "${options[@]}"
 cmake --build "$build" -j"${JOBS:-6}"
-cmake --install "$build"
+mkdir -p "$(dirname "$sdk")"
+install_stage=$(mktemp -d "$(dirname "$sdk")/.wasm-torch-sdk.XXXXXX")
+trap 'rm -rf "$install_stage"' EXIT
+cmake --install "$build" --prefix "$install_stage/package"
+if [[ -e "$sdk" ]]; then
+    [[ -f "$sdk/manifest.json" ]] || { echo "Existing SDK directory has no runtime manifest: $sdk" >&2; exit 1; }
+    mv "$sdk" "$install_stage/previous"
+fi
+if ! mv "$install_stage/package" "$sdk"; then
+    if [[ -d "$install_stage/previous" ]]; then mv "$install_stage/previous" "$sdk"; fi
+    exit 1
+fi
 if [[ "$runner" == ON ]]; then
     emcmake cmake -S "$root/runner" -B "$build/runner" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DWasmTorchRuntime_DIR="$sdk/lib/cmake/WasmTorchRuntime" -DWTR_EM_FLAGS="$flags"

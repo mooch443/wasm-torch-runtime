@@ -27,3 +27,16 @@ Use `--dynamic` for loadable CPU extensions, `--webgpu` for the static device bu
 Browser releases precompile checked-hash Python bytecode with optimization level zero and retain their source. Use `--no-bytecode` to disable precompilation or pass additional host Python resource directories through `-DWTR_PYTHON_RESOURCES`. Pass final executable options with e.g. `--em-flags '-sGROWABLE_ARRAYBUFFERS=2'`. The release manifest records dependency and ABI information.
 
 Use `--external-opencv` for an existing OpenCV 4.14.0 build. Supply `WTR_OPENCV_SOURCE`, `WTR_OPENCV_GENERATED` and `WTR_OPENCV_PREFIX` for the matching generated binding sources and headers. The external SDK links the prebuilt binding adapter to the consuming application's OpenCV targets. The provider must match wasm32, pthreads, exception handling and the configured module surface. Rebuild the `cv2_adapter` target against the provider's generated binding inputs if that surface changes.
+
+For a consumer's Python files, call the package helper with the pinned native interpreter. This attaches the staged files to the application's final link and recompiles checked-hash caches when the inputs change.
+
+```cmake
+wasm_torch_preload_python(my_browser_app
+    PYTHON "${Python_EXECUTABLE}"
+    MOUNT /assets
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/scripts/my_app.py")
+```
+
+If the browser runs the scripts through a filesystem alias, pass the import path as `IMPORT_ROOT` to keep traceback paths stable. The SDK includes `share/wasm-torch-runtime/prepare-host-python.sh` to prepare a matching interpreter in a build directory.
+
+Applications with their own OpenCV CMake integration can set `WasmTorchRuntime_OPENCV_TARGET` before `find_package`. The named target must provide the selected OpenCV modules and their codec dependencies.

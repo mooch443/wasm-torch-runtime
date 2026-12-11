@@ -1,0 +1,40 @@
+--- a/ultralytics/nn/tasks.py
++++ b/ultralytics/nn/tasks.py
+@@ -5,6 +5,7 @@
+ import re
+ import threading
+ from copy import deepcopy
++from operator import attrgetter
+ from pathlib import Path
+ 
+ import torch
+@@ -1854,7 +1855,11 @@
+     # Model compatibility updates
+     model.args = args  # attach args to model
+     model.pt_path = str(weight)  # attach *.pt file path to model as string (avoids WindowsPath pickle issues)
+-    model.task = getattr(model, "task", guess_model_task(model))
++    try:
++        task = model.task
++    except AttributeError:
++        task = guess_model_task(model)
++    model.task = task
+     if not hasattr(model, "stride"):
+         model.stride = torch.tensor([32.0])
+ 
+@@ -2148,12 +2153,12 @@
+             return cfg2task(model)
+     # Guess from PyTorch model
+     if isinstance(model, torch.nn.Module):  # PyTorch model
+-        for x in "model.args", "model.model.args", "model.model.model.args":
++        for path in "args", "model.args", "model.model.args":
+             with contextlib.suppress(Exception):
+-                return eval(x)["task"]  # nosec B307: safe eval of known attribute paths
+-        for x in "model.yaml", "model.model.yaml", "model.model.model.yaml":
++                return attrgetter(path)(model)["task"]
++        for path in "yaml", "model.yaml", "model.model.yaml":
+             with contextlib.suppress(Exception):
+-                return cfg2task(eval(x))  # nosec B307: safe eval of known attribute paths
++                return cfg2task(attrgetter(path)(model))
+         for m in model.modules():
+             if isinstance(m, SemanticSegment):
+                 return "semantic"
