@@ -38,5 +38,5 @@ jobs:
           git archive --format=tar.gz -o wasm-browser-content.tar.gz HEAD browser-content/
           sha256sum wasm-browser-content.tar.gz > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" wasm-browser-content.tar.gz SHA256SUMS \
-            --verify-tag --title "$GITHUB_REF_NAME" \
+            --verify-tag --latest=false --title "$GITHUB_REF_NAME" \
             --notes 'Standalone Emscripten browser filesystem for applications with or without Python.'
