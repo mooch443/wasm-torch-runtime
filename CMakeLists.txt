@@ -50,6 +50,7 @@ if(WTR_LINKAGE STREQUAL "static")
 else()
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/register.cpp" "int register_runtime_extensions() { return 0; }\n")
     target_sources(runtime PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/register.cpp")
+    target_compile_definitions(runtime PRIVATE WTR_DYNAMIC)
     list(APPEND stage_flags --dynamic)
 endif()
 add_custom_target(python_assets ALL

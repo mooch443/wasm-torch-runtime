@@ -9,6 +9,9 @@ set(cv_modules objdetect calib3d features2d flann video videoio highgui photo im
 set(bindings "${WTR_OPENCV_SOURCE}/modules/python/src2")
 add_library(cv2_adapter STATIC "${bindings}/cv2.cpp" "${bindings}/cv2_convert.cpp"
     "${bindings}/cv2_numpy.cpp" "${bindings}/cv2_util.cpp" "${bindings}/cv2_highgui.cpp")
+if(WTR_LINKAGE STREQUAL "dynamic")
+    set_target_properties(cv2_adapter PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
 target_compile_features(cv2_adapter PRIVATE cxx_std_17)
 target_compile_options(cv2_adapter PRIVATE -pthread -fexceptions -Werror=cast-function-type-mismatch)
 target_include_directories(cv2_adapter PRIVATE "${WTR_OPENCV_GENERATED}"

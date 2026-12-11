@@ -59,6 +59,10 @@ int wasm_torch_start_device(int reject_adapter) {
 }
 int wasm_torch_register_builtins() {
     if (Py_IsInitialized()) return -1;
+#ifdef WTR_DYNAMIC
+    // Dynamic torchvision operators resolve symbols exported by torch._C.
+    if (setenv("TORCH_USE_RTLD_GLOBAL", "1", 0) < 0) return -1;
+#endif
 #ifdef WTR_YOLO
     if (setenv("YOLO_CONFIG_DIR", "/tmp", 0) < 0) return -1;
 #endif
