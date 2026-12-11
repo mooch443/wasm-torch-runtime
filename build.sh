@@ -59,7 +59,7 @@ if "$source_build"; then
     if [[ "$detector" == ON ]]; then dist_options+=(--detector); fi
     host="$WASM_TORCH_WORK/host/python"
     if [[ -x "$host.exe" ]]; then host="$host.exe"; fi
-    "$host" "$root/tools/python-distributions.py" "$WASM_TORCH_WORK" "${dist_options[@]}"
+    "$host" "$root/tools/python-distributions.py" "$WASM_TORCH_WORK" ${dist_options[@]+"${dist_options[@]}"}
     if [[ "$detector" == ON ]]; then
         packages="$WASM_TORCH_WORK/install/python/lib/python3.11/site-packages"
         for name in urllib3-wasm model-download ultralytics-task-lookup ultralytics-wasm; do
@@ -72,7 +72,7 @@ if "$source_build"; then
 fi
 emcmake cmake -S "$root" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$sdk" -DWTR_WORK="$WASM_TORCH_WORK" -DWTR_LINKAGE="$linkage" \
-    -DWTR_OPENCV_PROVIDER="$provider" -DWTR_WEBGPU="$webgpu" -DWTR_VISION="$vision" -DWTR_YOLO="$detector" -DPRECOMPILE_PYTHON="$bytecode" "${options[@]}"
+    -DWTR_OPENCV_PROVIDER="$provider" -DWTR_WEBGPU="$webgpu" -DWTR_VISION="$vision" -DWTR_YOLO="$detector" -DPRECOMPILE_PYTHON="$bytecode" ${options[@]+"${options[@]}"}
 cmake --build "$build" -j"${JOBS:-6}"
 mkdir -p "$(dirname "$sdk")"
 install_stage=$(mktemp -d "$(dirname "$sdk")/.wasm-torch-sdk.XXXXXX")
