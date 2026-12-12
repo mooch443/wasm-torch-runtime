@@ -109,8 +109,8 @@ endforeach()
 if(WTR_WEBGPU)
     include(FetchContent)
     FetchContent_Declare(torch_webgpu
-        URL "https://codeload.github.com/mooch443/torch-webgpu/tar.gz/refs/tags/v0.1.2-wasm-torch2.7.1"
-        URL_HASH "SHA256=88117af6cc9a8451cbe9027134bbf7ad1690615b74eff0128c16bec3b855a327")
+        URL "https://codeload.github.com/mooch443/torch-webgpu/tar.gz/663246e3fabd019766838a26da6af98ad6de88c1"
+        URL_HASH "SHA256=4926b8c7aaa88218762cde81a0f374044c9e591b1e75db3410c2a97c353e3de5")
     add_library(runtime_torch_headers INTERFACE)
     target_include_directories(runtime_torch_headers INTERFACE "${WTR_WORK}/pytorch"
         "${WTR_WORK}/pytorch/aten/src" "${torch_build}" "${torch_build}/aten/src")
