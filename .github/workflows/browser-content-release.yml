@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git archive --format=tar.gz -o wasm-browser-content.tar.gz HEAD browser-content/
+          git archive --format=tar.gz --prefix=wasm- -o wasm-browser-content.tar.gz HEAD browser-content/
           sha256sum wasm-browser-content.tar.gz > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" wasm-browser-content.tar.gz SHA256SUMS \
             --verify-tag --latest=false --title "$GITHUB_REF_NAME" \

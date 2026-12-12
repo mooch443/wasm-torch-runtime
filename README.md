@@ -43,8 +43,10 @@ Applications with their own OpenCV CMake integration can set `WasmTorchRuntime_O
 
 ## Browser filesystem without Python
 
-The standalone browser-content package lets Emscripten applications read hosted files through ordinary filesystem paths and keep local edits in a writable workspace. It works independently of CPython, NumPy, and Torch. Download `wasm-browser-content.tar.gz` and `SHA256SUMS` from the [browser-content release](https://github.com/mooch443/wasm-torch-runtime/releases/tag/browser-content-v0.1.0), verify the checksum, and extract the source archive.
+The standalone browser-content package lets Emscripten applications read hosted files through ordinary filesystem paths and keep local edits in a writable workspace. It works independently of CPython, NumPy, and Torch. Download `wasm-browser-content.tar.gz` and `SHA256SUMS` from the [browser-content release](https://github.com/mooch443/wasm-torch-runtime/releases/tag/browser-content-v0.1.1), verify the checksum, and extract the source archive.
 
 For a threaded Emscripten executable, compile `src/WebContent.cpp` into your target, include `BrowserContent.cmake`, and call `wasm_browser_content_enable(target)` to link the filesystem hooks. After restoring your workspace, call `Module['mountWebContent']({mountpoint, workspace, cache, url})` from JavaScript. Put the workspace on an IDBFS mount to keep edits across reloads. See the [standalone CMake fixture](browser-content/tests/CMakeLists.txt) for the build wiring.
+
+Starting with `browser-content-v0.1.1`, call `wasm_browser_content_enable_webgl_memory(target)` to support WebGL uploads and readbacks with growable shared Wasm memory. For local development, run `python3 serve.py /path/to/emscripten --no-browser /path/to/web/index.html` from the extracted archive. This uses host Python to run `emrun` with uncached responses and live asset listings. It adds no Python dependency to the browser application.
 
 Push a `browser-content-v*` tag to run the standalone regression suite and publish the archive and checksum. These releases are separate from the Python SDK releases.

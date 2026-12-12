@@ -2,4 +2,5 @@ The browser filesystem implementation is from mooch443/commons,
 revision c2843714cee6a41503f4b38ac5a678a5a728fa3c. See LICENSE.commons.
 
 The filesystem regression tests are from mooch443/trex, revision 1a3ee23c.
+The WebGL memory shim and development server are from revision dffafbae.
 Copyright (C) Tristan Walter and contributors. See LICENSE.trex.
