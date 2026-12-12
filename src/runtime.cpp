@@ -5,6 +5,8 @@
 #include <wasm_torch_runtime/runtime.h>
 #ifdef WTR_WEBGPU
 #include <torch_webgpu/wasm.h>
+extern PyObject *install_module_handoff(PyObject *, PyObject *);
+extern PyObject *module_handoff_stats(PyObject *, PyObject *);
 #endif
 
 #ifdef WTR_VISION
@@ -46,7 +48,14 @@ static PyObject *http_get(PyObject *, PyObject *arg) {
     std::free(data);
     return result;
 }
-static PyMethodDef methods[] = {{"http_get", http_get, METH_O, nullptr}, {}};
+static PyMethodDef methods[] = {
+    {"http_get", http_get, METH_O, nullptr},
+#ifdef WTR_WEBGPU
+    {"install_module_handoff", install_module_handoff, METH_O, nullptr},
+    {"module_handoff_stats", module_handoff_stats, METH_NOARGS, nullptr},
+#endif
+    {}
+};
 static PyModuleDef module = {PyModuleDef_HEAD_INIT, "_wasm_torch_runtime", nullptr, -1, methods};
 static PyObject *init_runtime() { return PyModule_Create(&module); }
 
@@ -84,6 +93,14 @@ int wasm_torch_initialize_packages() {
     PyObject *device = PyImport_ImportModule("_torch_webgpu_wasm");
     if (!device) return -1;
     Py_DECREF(device);
+    if (const char *depth = std::getenv("WTR_MODULE_HANDOFF_DEPTH")) {
+        PyObject *limit = PyLong_FromString(depth, nullptr, 10);
+        if (!limit) return -1;
+        PyObject *installed = install_module_handoff(nullptr, limit);
+        Py_DECREF(limit);
+        if (!installed) return -1;
+        Py_DECREF(installed);
+    }
 #endif
     return 0;
 }
