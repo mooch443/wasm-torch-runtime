@@ -33,9 +33,7 @@ PY
 case "${1:-}" in
 host)
     source_archive https://www.python.org/ftp/python/3.11.14/Python-3.11.14.tar.xz Python-3.11.14.tar.xz 8d3ed8ec5c88c1c95f5e558612a725450d2452813ddad5e58fdb1a53b1209b78
-    mkdir -p "$work/host"
-    (cd "$work/host" && { [[ -f Makefile ]] || "$src/configure" --without-ensurepip; } && make -j"$jobs")
-    "$host" -c 'import json, sysconfig; assert sysconfig.get_python_version() == "3.11"'
+    bash "$tools_dir/prepare-host-python.sh" "$work" >/dev/null
     if [[ ! -x "$work/tools/bin/python" ]]; then python3 -m venv "$work/tools"; fi
     "$work/tools/bin/python" -m pip install 'Cython==3.0.12' 'packaging==24.2' 'pyyaml==6.0.2' 'typing-extensions==4.12.2' 'setuptools==80.9.0' 'ninja==1.11.1.3'
     ;;
