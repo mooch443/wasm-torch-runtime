@@ -122,6 +122,12 @@ if(WTR_WEBGPU)
     if(NOT EXISTS "${torch_webgpu_SOURCE_DIR}/wasm/TorchWebGPUConfig.cmake")
         message(FATAL_ERROR "The installed SDK requires the fork's relocatable CMake package. Use FETCHCONTENT_SOURCE_DIR_TORCH_WEBGPU for development.")
     endif()
+    # Only the WebGPU proxy marks waits for the worker wakeup fallback.
+    set_property(SOURCE "${torch_webgpu_SOURCE_DIR}/wasm/webgpu-proxy.cpp"
+        TARGET_DIRECTORY torch_webgpu_wasm_archive APPEND PROPERTY COMPILE_DEFINITIONS
+        emscripten_proxy_sync=wtr_gpu_proxy_sync
+        emscripten_proxy_sync_with_ctx=wtr_gpu_proxy_sync_with_ctx)
+    target_sources(runtime PRIVATE src/webgpu-wait.cpp)
     target_link_libraries(runtime PRIVATE torch_webgpu::wasm)
     target_compile_definitions(runtime PRIVATE WTR_WEBGPU)
 endif()
