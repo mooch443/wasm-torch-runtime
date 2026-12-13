@@ -9,6 +9,7 @@ webgpu=OFF
 vision=OFF
 detector=OFF
 provider=bundled
+generate_bindings=false
 bytecode=ON
 runner=OFF
 source_build=true
@@ -20,6 +21,7 @@ while (($#)); do
         --static-site-packages) linkage=static ;;
         --webgpu) webgpu=ON ;;
         --external-opencv) provider=external ;;
+        --opencv-bindings-only) provider=external; generate_bindings=true ;;
         --vision) vision=ON ;;
         --yolo) vision=ON; detector=ON ;;
         --runner) runner=ON ;;
@@ -48,7 +50,9 @@ if "$source_build"; then
     if [[ "$vision" == ON ]]; then
         bash "$root/tools/build-python.sh" pillow
         bash "$root/tools/build-python.sh" vision
-        if [[ "$provider" == bundled ]]; then
+        if "$generate_bindings"; then
+            bash "$root/tools/build-opencv.sh" --bindings-only
+        elif [[ "$provider" == bundled ]]; then
             bash "$root/tools/build-opencv.sh"
             prefix="$WASM_TORCH_WORK/install/vision"
             options+=("-DWTR_OPENCV_PREFIX=$prefix" "-DWTR_ZLIB_PREFIX=$prefix" "-DWTR_PNG_PREFIX=$prefix"
@@ -69,6 +73,11 @@ if "$source_build"; then
             fi
         done
     fi
+fi
+if "$generate_bindings"; then
+    options+=("-DWTR_OPENCV_SOURCE=$WASM_TORCH_WORK/opencv"
+        "-DWTR_OPENCV_GENERATED=$WASM_TORCH_WORK/opencv-bindings/modules/python_bindings_generator"
+        "-DWTR_OPENCV_PREFIX=")
 fi
 emcmake cmake -S "$root" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$sdk" -DWTR_WORK="$WASM_TORCH_WORK" -DWTR_LINKAGE="$linkage" \

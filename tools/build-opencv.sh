@@ -12,9 +12,22 @@ checkout() {
     fi
     [[ $(git -C "$dir" rev-parse HEAD) == "$revision" ]]
 }
+checkout "$work/opencv" https://github.com/opencv/opencv.git 0654a42e19215ef25b1d367d822f3c630447e7c7
+host="$work/host/python"
+if [[ -x "$host.exe" ]]; then host="$host.exe"; fi
+opencv_options=(
+    -DBUILD_LIST=core,imgproc,imgcodecs,videoio,video,highgui,photo,objdetect,calib3d,features2d,flann,python_bindings_generator
+    -DBUILD_opencv_python_bindings_generator=ON -DOPENCV_SKIP_PYTHON_LOADER=ON "-DPYTHON_DEFAULT_EXECUTABLE=$host"
+    -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_opencv_apps=OFF
+)
+if [[ ${1:-} == --bindings-only ]]; then
+    emcmake cmake -S "$work/opencv" -B "$work/opencv-bindings" -G Ninja "${opencv_options[@]}" \
+        -DCV_ENABLE_INTRINSICS=OFF -DCV_DISABLE_OPTIMIZATION=ON -DCPU_BASELINE= -DCPU_DISPATCH= -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DWITH_FFMPEG=OFF -DWITH_IPP=OFF -DWITH_ITT=OFF
+    cmake --build "$work/opencv-bindings" --target gen_opencv_python_source -j"$jobs"
+    exit
+fi
 checkout "$work/zlib" https://github.com/mooch443/zlib.git ada89ade5840832be23854ef66e2c652da9c44a8
 checkout "$work/libpng" https://github.com/pnggroup/libpng.git cd952f49f95bb27154ae77dbb103032d95f6e580
-checkout "$work/opencv" https://github.com/opencv/opencv.git 0654a42e19215ef25b1d367d822f3c630447e7c7
 bash "$tools_dir/build-codecs.sh"
 prefix="$work/install/vision"
 common=(-G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$prefix"
@@ -26,12 +39,7 @@ for lib in zlib libpng; do
     cmake --build "$work/$lib-build" --target install -j"$jobs"
 done
 export PKG_CONFIG_LIBDIR="$work/codecs/install/lib/pkgconfig" EM_PKG_CONFIG_PATH="$work/codecs/install/lib/pkgconfig"
-host="$work/host/python"
-if [[ -x "$host.exe" ]]; then host="$host.exe"; fi
-emcmake cmake -S "$work/opencv" -B "$work/opencv-build" "${common[@]}" \
-    -DBUILD_LIST=core,imgproc,imgcodecs,videoio,video,highgui,photo,objdetect,calib3d,features2d,flann,python_bindings_generator \
-    -DBUILD_opencv_python_bindings_generator=ON -DOPENCV_SKIP_PYTHON_LOADER=ON "-DPYTHON_DEFAULT_EXECUTABLE=$host" \
-    -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_opencv_apps=OFF \
+emcmake cmake -S "$work/opencv" -B "$work/opencv-build" "${common[@]}" "${opencv_options[@]}" \
     -DWITH_FFMPEG=ON -DOPENCV_FFMPEG_ENABLE_LIBAVDEVICE=OFF -DOPENCV_FFMPEG_SKIP_BUILD_CHECK=ON \
     -DWITH_OPENEXR=OFF -DWITH_TIFF=OFF -DWITH_OPENJPEG=OFF -DWITH_JASPER=OFF -DWITH_IPP=OFF \
     -DWITH_ITT=OFF -DWITH_OPENCL=OFF -DWITH_PNG=ON -DBUILD_PNG=OFF -DBUILD_JPEG=ON -DBUILD_WEBP=ON \

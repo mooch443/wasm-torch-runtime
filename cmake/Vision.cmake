@@ -19,6 +19,13 @@ target_include_directories(cv2_adapter PRIVATE "${WTR_OPENCV_GENERATED}"
     "${stdlib}/site-packages/numpy/core/include" "${prefix}/include/python3.11")
 if(TARGET opencv_core)
     target_link_libraries(cv2_adapter PRIVATE opencv_core)
+elseif(WTR_OPENCV_PROVIDER STREQUAL "external" AND NOT WTR_OPENCV_PREFIX)
+    # The host provides the libraries. Use the same source and generated headers as gen2.py.
+    get_filename_component(opencv_build "${WTR_OPENCV_GENERATED}/../.." ABSOLUTE)
+    target_include_directories(cv2_adapter PRIVATE "${opencv_build}" "${WTR_OPENCV_SOURCE}/include")
+    foreach(module IN LISTS cv_modules)
+        target_include_directories(cv2_adapter PRIVATE "${WTR_OPENCV_SOURCE}/modules/${module}/include")
+    endforeach()
 else()
     target_include_directories(cv2_adapter PRIVATE "${WTR_OPENCV_PREFIX}/include/opencv4")
 endif()
